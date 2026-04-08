@@ -3,9 +3,12 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 
+	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
+	"golang.org/x/term"
 
 	"github.com/akarachen/tav/internal/versioner"
 )
@@ -53,6 +56,42 @@ var rootCmd = &cobra.Command{
 		for _, skip := range result.Skipped {
 			fmt.Fprintf(out, "skipped %s (%s)\n", skip.Path, skip.Reason)
 		}
+		if !term.IsTerminal(int(os.Stdout.Fd())) {
+			return nil
+		}
+
+		var doTag bool
+		if err := huh.NewConfirm().
+			Title(fmt.Sprintf("Create git tag v%s?", result.NewVersion)).
+			Value(&doTag).
+			Run(); err != nil {
+			return err
+		}
+		if !doTag {
+			return nil
+		}
+
+		tag := "v" + result.NewVersion
+		if out, err := exec.Command("git", "tag", tag).CombinedOutput(); err != nil {
+			return fmt.Errorf("git tag: %s", out)
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "tagged %s\n", tag)
+
+		var doPush bool
+		if err := huh.NewConfirm().
+			Title(fmt.Sprintf("Push tag %s to remote?", tag)).
+			Value(&doPush).
+			Run(); err != nil {
+			return err
+		}
+		if !doPush {
+			return nil
+		}
+
+		if out, err := exec.Command("git", "push", "origin", tag).CombinedOutput(); err != nil {
+			return fmt.Errorf("git push tag: %s", out)
+		}
+		fmt.Fprintf(cmd.OutOrStdout(), "pushed %s\n", tag)
 		return nil
 	},
 }
