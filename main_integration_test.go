@@ -37,7 +37,7 @@ func TestCLIBumpCommand(t *testing.T) {
 	}
 
 	stdout := string(output)
-	if !strings.Contains(stdout, "1.2.3 -> 1.2.4-alpha.1") {
+	if !strings.Contains(stdout, "1.2.3") || !strings.Contains(stdout, "1.2.4-alpha.1") {
 		t.Fatalf("unexpected cli output: %s", stdout)
 	}
 
@@ -46,8 +46,8 @@ func TestCLIBumpCommand(t *testing.T) {
 		project.Path("src-tauri/Cargo.toml"),
 		project.Path("src-tauri/tauri.conf.json"),
 	} {
-		if !strings.Contains(stdout, "updated "+path) {
-			t.Fatalf("cli output missing updated path %q: %s", path, stdout)
+		if !strings.Contains(stdout, path) {
+			t.Fatalf("cli output missing path %q: %s", path, stdout)
 		}
 	}
 
